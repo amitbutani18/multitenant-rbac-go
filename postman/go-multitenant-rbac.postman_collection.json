@@ -1,0 +1,87 @@
+{
+  "info": {
+    "name": "go-multitenant-rbac",
+    "description": "Local demo collection. Seed passwords are development values. Tenant-scoped calls use the access token. Tenant administration uses the platform token.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {"key": "baseUrl", "value": "http://localhost:8080"},
+    {"key": "platformToken", "value": ""},
+    {"key": "accessToken", "value": ""},
+    {"key": "refreshToken", "value": ""},
+    {"key": "selectionToken", "value": ""},
+    {"key": "tenantId", "value": ""},
+    {"key": "userId", "value": ""},
+    {"key": "roleId", "value": ""}
+  ],
+  "item": [
+    {
+      "name": "Health",
+      "item": [
+        {"name": "Liveness", "request": {"method": "GET", "url": "{{baseUrl}}/health"}},
+        {"name": "Readiness", "request": {"method": "GET", "url": "{{baseUrl}}/ready"}}
+      ]
+    },
+    {
+      "name": "Auth",
+      "item": [
+        {
+          "name": "Login platform admin",
+          "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["const body = pm.response.json();", "if (body.data && body.data.platform_token) pm.collectionVariables.set('platformToken', body.data.platform_token);"]}}],
+          "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "{\n  \"email\": \"admin@platform.local\",\n  \"password\": \"PlatformAdmin#123\"\n}"}, "url": "{{baseUrl}}/api/v1/auth/login"}
+        },
+        {
+          "name": "Login Acme admin",
+          "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["const data = pm.response.json().data || {};", "if (data.access_token) pm.collectionVariables.set('accessToken', data.access_token);", "if (data.refresh_token) pm.collectionVariables.set('refreshToken', data.refresh_token);", "if (data.selection_token) pm.collectionVariables.set('selectionToken', data.selection_token);"]}}],
+          "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "{\n  \"email\": \"ada@acme.test\",\n  \"password\": \"Password123!\"\n}"}, "url": "{{baseUrl}}/api/v1/auth/login"}
+        },
+        {
+          "name": "Select tenant",
+          "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}, {"key": "Authorization", "value": "Bearer {{selectionToken}}"}], "body": {"mode": "raw", "raw": "{\n  \"tenant_id\": \"{{tenantId}}\"\n}"}, "url": "{{baseUrl}}/api/v1/auth/select-tenant"}
+        },
+        {
+          "name": "Refresh",
+          "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["const data = pm.response.json().data || {};", "if (data.access_token) pm.collectionVariables.set('accessToken', data.access_token);", "if (data.refresh_token) pm.collectionVariables.set('refreshToken', data.refresh_token);"]}}],
+          "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}], "body": {"mode": "raw", "raw": "{\n  \"refresh_token\": \"{{refreshToken}}\"\n}"}, "url": "{{baseUrl}}/api/v1/auth/refresh"}
+        },
+        {
+          "name": "Logout",
+          "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}, {"key": "Authorization", "value": "Bearer {{accessToken}}"}], "body": {"mode": "raw", "raw": "{\n  \"refresh_token\": \"{{refreshToken}}\"\n}"}, "url": "{{baseUrl}}/api/v1/auth/logout"}
+        }
+      ]
+    },
+    {
+      "name": "Tenants",
+      "item": [
+        {
+          "name": "Create tenant",
+          "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["const data = pm.response.json().data || {};", "if (data.id) pm.collectionVariables.set('tenantId', data.id);"]}}],
+          "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}, {"key": "Authorization", "value": "Bearer {{platformToken}}"}], "body": {"mode": "raw", "raw": "{\n  \"name\": \"Northwind\",\n  \"code\": \"northwind\",\n  \"admin\": {\n    \"name\": \"Nina North\",\n    \"email\": \"nina@northwind.test\",\n    \"password\": \"Password123!\"\n  }\n}"}, "url": "{{baseUrl}}/api/v1/tenants"}
+        },
+        {"name": "List tenants", "request": {"method": "GET", "header": [{"key": "Authorization", "value": "Bearer {{platformToken}}"}], "url": "{{baseUrl}}/api/v1/tenants?page=1&limit=20"}},
+        {"name": "Get tenant", "request": {"method": "GET", "header": [{"key": "Authorization", "value": "Bearer {{platformToken}}"}], "url": "{{baseUrl}}/api/v1/tenants/{{tenantId}}"}},
+        {"name": "Suspend tenant", "request": {"method": "PATCH", "header": [{"key": "Content-Type", "value": "application/json"}, {"key": "Authorization", "value": "Bearer {{platformToken}}"}], "body": {"mode": "raw", "raw": "{\n  \"status\": \"suspended\"\n}"}, "url": "{{baseUrl}}/api/v1/tenants/{{tenantId}}/status"}}
+      ]
+    },
+    {
+      "name": "Users and roles",
+      "item": [
+        {
+          "name": "Create user",
+          "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["const data = pm.response.json().data || {};", "if (data.id) pm.collectionVariables.set('userId', data.id);"]}}],
+          "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}, {"key": "Authorization", "value": "Bearer {{accessToken}}"}], "body": {"mode": "raw", "raw": "{\n  \"name\": \"Cara Cole\",\n  \"email\": \"cara@acme.test\",\n  \"password\": \"Password123!\"\n}"}, "url": "{{baseUrl}}/api/v1/users"}
+        },
+        {"name": "List users", "request": {"method": "GET", "header": [{"key": "Authorization", "value": "Bearer {{accessToken}}"}], "url": "{{baseUrl}}/api/v1/users?page=1&limit=20"}},
+        {"name": "Get user", "request": {"method": "GET", "header": [{"key": "Authorization", "value": "Bearer {{accessToken}}"}], "url": "{{baseUrl}}/api/v1/users/{{userId}}"}},
+        {
+          "name": "Create role",
+          "event": [{"listen": "test", "script": {"type": "text/javascript", "exec": ["const data = pm.response.json().data || {};", "if (data.id) pm.collectionVariables.set('roleId', data.id);"]}}],
+          "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}, {"key": "Authorization", "value": "Bearer {{accessToken}}"}], "body": {"mode": "raw", "raw": "{\n  \"name\": \"analyst\",\n  \"description\": \"Reads users\"\n}"}, "url": "{{baseUrl}}/api/v1/roles"}
+        },
+        {"name": "List permissions", "request": {"method": "GET", "header": [{"key": "Authorization", "value": "Bearer {{accessToken}}"}], "url": "{{baseUrl}}/api/v1/permissions?limit=100"}},
+        {"name": "Assign role", "request": {"method": "POST", "header": [{"key": "Content-Type", "value": "application/json"}, {"key": "Authorization", "value": "Bearer {{accessToken}}"}], "body": {"mode": "raw", "raw": "{\n  \"role_ids\": [\"{{roleId}}\"]\n}"}, "url": "{{baseUrl}}/api/v1/users/{{userId}}/roles"}},
+        {"name": "Audit logs", "request": {"method": "GET", "header": [{"key": "Authorization", "value": "Bearer {{accessToken}}"}], "url": "{{baseUrl}}/api/v1/audit-logs?action=user.create"}}
+      ]
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+DROP POLICY IF EXISTS audit_logs_insert ON audit_logs;
+DROP POLICY IF EXISTS audit_logs_select ON audit_logs;
+DROP POLICY IF EXISTS refresh_tokens_all ON refresh_tokens;
+DROP POLICY IF EXISTS role_permissions_all ON role_permissions;
+DROP POLICY IF EXISTS user_roles_all ON user_roles;
+DROP POLICY IF EXISTS roles_all ON roles;
+DROP POLICY IF EXISTS tenant_users_all ON tenant_users;
+DROP POLICY IF EXISTS users_update ON users;
+DROP POLICY IF EXISTS users_insert ON users;
+DROP POLICY IF EXISTS users_select ON users;
+DROP POLICY IF EXISTS tenants_modify ON tenants;
+DROP POLICY IF EXISTS tenants_select ON tenants;
+
+ALTER TABLE audit_logs DISABLE ROW LEVEL SECURITY;
+ALTER TABLE refresh_tokens DISABLE ROW LEVEL SECURITY;
+ALTER TABLE role_permissions DISABLE ROW LEVEL SECURITY;
+ALTER TABLE user_roles DISABLE ROW LEVEL SECURITY;
+ALTER TABLE roles DISABLE ROW LEVEL SECURITY;
+ALTER TABLE tenant_users DISABLE ROW LEVEL SECURITY;
+ALTER TABLE users DISABLE ROW LEVEL SECURITY;
+ALTER TABLE tenants DISABLE ROW LEVEL SECURITY;
